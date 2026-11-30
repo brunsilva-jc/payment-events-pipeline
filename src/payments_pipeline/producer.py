@@ -1,7 +1,9 @@
 """Fake payment event generator, with knobs to exercise duplicates and poison messages."""
 
+import itertools
 import random
 import time
+from collections import deque
 from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import uuid4
@@ -33,8 +35,11 @@ def produce_events(
     duplicate_rate: float,
     poison_rate: float,
 ) -> None:
-    sent: list[PaymentEvent] = []
-    for i in range(count):
+    """Publish `count` events, or run until stopped when `count` is 0 (live demo traffic)."""
+    # Bounded: a producer running for weeks must not keep every event it ever sent.
+    sent: deque[PaymentEvent] = deque(maxlen=1_000)
+    produced = 0
+    for i in range(count) if count > 0 else itertools.count():
         roll = random.random()
         if roll < poison_rate:
             key, value = b"poison", b'{"event_id": "not-a-uuid", "amount": -1}'
@@ -49,10 +54,11 @@ def produce_events(
 
         producer.produce(topic, key=key, value=value)
         producer.poll(0)
+        produced += 1
         if per_second > 0:
             time.sleep(1 / per_second)
-        if (i + 1) % 100 == 0:
+        if (i + 1) % (100 if count > 0 else 5_000) == 0:
             logger.info("produced", count=i + 1)
 
     remaining = producer.flush(30)
-    logger.info("done", produced=count, unique=len(sent), undelivered=remaining)
+    logger.info("done", produced=produced, undelivered=remaining)

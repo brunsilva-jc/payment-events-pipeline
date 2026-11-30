@@ -12,9 +12,15 @@ class Settings(BaseSettings):
     topic_payments: str = "payments.events"
     topic_dlq: str = "payments.events.dlq"
     topic_partitions: int = 3
+    # None = broker default (7 days). Production uses short retention: the data is synthetic.
+    topic_retention_ms: int | None = None
+    dlq_retention_ms: int | None = None
     consumer_group: str = "payments-consumer"
 
     database_url: str = "postgresql://payments:payments@localhost:55432/payments"
+
+    # Rows older than this are deleted by `payments prune` (demo database, synthetic data).
+    prune_after_days: int = 7
 
     max_retries: int = 3
     retry_backoff_seconds: float = 0.5

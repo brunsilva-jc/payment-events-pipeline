@@ -1,5 +1,10 @@
 # Payment Events Pipeline
 
+[![Live dashboard](https://img.shields.io/badge/live-dashboard-f46800?style=for-the-badge&logo=grafana&logoColor=white)](https://pipeline.169-58-204-164.sslip.io/d/payments-pipeline/payment-events-pipeline)
+
+> **Live:** this pipeline runs 24/7 on my VPS with synthetic traffic (~2 payments/s, with
+> duplicates and poison messages on purpose). The Grafana dashboard is public and read-only.
+
 Kafka consumer for payment events, built to make the hard parts of event processing explicit:
 **delivery semantics, idempotency, failure classification, dead-lettering and observability.**
 
@@ -62,6 +67,14 @@ docker compose start postgres            # consumers catch up; lag goes back to 
 # Replay the DLQ (after fixing the root cause)
 docker compose run --rm producer replay-dlq
 ```
+
+## Production
+
+`deploy/compose.prod.yml` runs the same stack on a single VPS next to other projects: no host
+ports, memory ceilings on every container, short retention, continuous traffic and an hourly prune.
+Only Grafana is exposed, read-only, through the machine's reverse proxy.
+Operations: [`docs/runbook.md`](docs/runbook.md) · decisions: [`docs/adr/`](docs/adr/) ·
+measurements: [`docs/experimentos/`](docs/experimentos/).
 
 ## Develop
 

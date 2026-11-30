@@ -35,9 +35,18 @@ def consumer_config(settings: Settings, group_id: str | None = None) -> dict[str
 
 def create_topics(settings: Settings) -> None:
     admin = AdminClient({"bootstrap.servers": settings.kafka_bootstrap_servers})
+
+    def retention(ms: int | None) -> dict[str, str]:
+        return {"retention.ms": str(ms)} if ms else {}
+
     topics = [
-        NewTopic(settings.topic_payments, settings.topic_partitions, 1),
-        NewTopic(settings.topic_dlq, 1, 1),
+        NewTopic(
+            settings.topic_payments,
+            settings.topic_partitions,
+            1,
+            config=retention(settings.topic_retention_ms),
+        ),
+        NewTopic(settings.topic_dlq, 1, 1, config=retention(settings.dlq_retention_ms)),
     ]
     for name, future in admin.create_topics(topics).items():
         try:

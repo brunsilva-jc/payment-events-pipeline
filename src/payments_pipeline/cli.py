@@ -36,7 +36,7 @@ def init_topics() -> None:
 
 @app.command()
 def produce(
-    count: int = typer.Option(1000, help="Number of messages"),
+    count: int = typer.Option(1000, help="Number of messages; 0 = run until stopped"),
     per_second: float = typer.Option(50, help="Rate limit; 0 = as fast as possible"),
     duplicate_rate: float = typer.Option(0.05, help="Share of re-sent events (same event_id)"),
     poison_rate: float = typer.Option(0.01, help="Share of invalid messages"),
@@ -70,6 +70,22 @@ def consume() -> None:
         PaymentConsumer(
             Consumer(consumer_config(settings)), processor, settings.topic_payments
         ).run()
+
+
+@app.command()
+def prune(
+    every_seconds: int = typer.Option(0, help="Repeat every N seconds; 0 = run once"),
+) -> None:
+    """Delete stored payments older than PIPELINE_PRUNE_AFTER_DAYS (demo database)."""
+    settings = get_settings()
+    with ConnectionPool(settings.database_url, min_size=1, max_size=1, timeout=10) as pool:
+        repository = PostgresPaymentRepository(pool)
+        while True:
+            deleted = repository.prune(settings.prune_after_days)
+            logger.info("pruned", deleted=deleted, older_than_days=settings.prune_after_days)
+            if every_seconds <= 0:
+                return
+            time.sleep(every_seconds)
 
 
 @app.command("replay-dlq")

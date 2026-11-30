@@ -14,6 +14,9 @@ ON CONFLICT (event_id) DO NOTHING
 """
 
 
+DELETE_OLD_PAYMENTS = "DELETE FROM payments WHERE stored_at < now() - make_interval(days => %s)"
+
+
 class PostgresPaymentRepository:
     def __init__(self, pool: ConnectionPool) -> None:
         self._pool = pool
@@ -27,3 +30,9 @@ class PostgresPaymentRepository:
             raise TransientError(str(exc)) from exc
         except (psycopg.DataError, psycopg.IntegrityError) as exc:
             raise PermanentError(str(exc)) from exc
+
+    def prune(self, older_than_days: int) -> int:
+        """Delete payments stored more than `older_than_days` ago. Returns rows deleted."""
+        with self._pool.connection() as conn, conn.cursor() as cur:
+            cur.execute(DELETE_OLD_PAYMENTS, (older_than_days,))
+            return cur.rowcount
