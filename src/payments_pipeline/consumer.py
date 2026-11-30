@@ -5,7 +5,7 @@ import signal
 import time
 from types import FrameType
 
-from confluent_kafka import Consumer, KafkaError, Message, TopicPartition
+from confluent_kafka import Consumer, KafkaError, KafkaException, Message, TopicPartition
 from loguru import logger
 
 from payments_pipeline import metrics
@@ -80,6 +80,15 @@ class PaymentConsumer:
         if now - self._last_lag_refresh < LAG_REFRESH_SECONDS:
             return
         self._last_lag_refresh = now
+        try:
+            self._measure_lag()
+        except KafkaException as exc:
+            # The lag is a metric. A slow or warming-up broker must cost one stale data
+            # point, never the consumer itself (this used to crash it at boot).
+            metrics.LAG_REFRESH_FAILURES.inc()
+            logger.warning("lag refresh failed", error=str(exc))
+
+    def _measure_lag(self) -> None:
         assignment = self._consumer.assignment()
         if not assignment:
             return

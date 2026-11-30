@@ -26,3 +26,8 @@ AMOUNT = Counter(
 CONSUMER_LAG = Gauge(
     "payments_consumer_lag", "Messages not yet consumed (high watermark - position)", ["partition"]
 )
+
+LAG_REFRESH_FAILURES = Counter(
+    "payments_lag_refresh_failures_total",
+    "Lag measurements that failed (broker slow or unavailable); consumption goes on",
+)
