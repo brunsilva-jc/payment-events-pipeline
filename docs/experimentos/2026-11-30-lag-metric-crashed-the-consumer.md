@@ -21,7 +21,8 @@ data path.** Consumption was healthy; only the measurement failed.
 - Regression test: a fake consumer whose watermark query times out; `_refresh_lag()` must not raise.
 
 ## Result
-After the fix, restarting Kafka and the consumers together: _see the deploy check below_.
+After the fix (90c1e1f), Kafka restarted and consumers recreated on the VPS: 0 consumer restarts in the
+following 90 s, 445 stored payments = 445 distinct `event_id`s.
 
 ## Takeaways
 - Metrics, logs and traces are best effort. Wrap them so they can fail alone.
